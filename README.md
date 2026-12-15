@@ -15,7 +15,7 @@ Screenshots below were captured during local testing and show the current protot
 | Home / recommendation lounge | ![CineMesh home screen](screenshots/Home_Screen.webp) |
 | Email login | ![Email login](screenshots/email_login.webp) |
 | Email validation | ![Email validation](screenshots/Email_Precheck.webp) |
-| Movie recommendations | ![Movie recommendation cards](screenshots/Home_Screen.webp) |
+| Movie recommendations | ![Movie recommendation cards](screenshots/Dark_Mode.png) |
 | Favorites | ![Saved favorite movies](screenshots/Favourite_movies.webp) |
 | History | ![Conversation history](screenshots/History_Tab.webp) |
 | Watch Later | ![Watch Later timeline](screenshots/Watch_Later.webp) |
