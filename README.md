@@ -1,88 +1,152 @@
-# CineMesh — Local Integrated Testing Prototype
+# CineMesh — AI Movie Recommendation Prototype
 
-A Flutter movie-discovery UI with Firebase email authentication/Firestore user data, a local FastAPI API Gateway, and a Python recommendation backend backed by a 100-entry SQLite demo movie catalog.
+CineMesh is a Flutter-based movie discovery and recommendation prototype with a chat-style interface. It demonstrates a frontend-to-gateway-to-recommendation-backend flow, Firebase-enabled authentication UI, and local user-facing features such as history, favorites, Watch Later, and theme customization.
 
-> This is an integration/testing prototype. The 100 movie records are unique titles with synthetic demo metadata/synopses, not a verified movie dataset. Firebase settings are inherited from the supplied Flutter project; confirm that your Firebase project has Email/Password enabled and Firestore rules configured.
+> **Project status:** Prototype / local demonstration. The recommendation catalog is a seeded demo database of 100 movies. This repository demonstrates application architecture and integration; it should not be presented as a production-scale recommendation service.
 
-## Local architecture
+## Screenshots & Demo
 
-- **Flutter frontend:** Firebase email login/verification, dashboard/chat, movie recommendation cards, history/favorites/watch-later UI, notifications, and the optional Kaggle workspace UI.
-- **Firebase:** account authentication and user-specific Firestore records (history/bookmarks). It does not host the backend movie catalog.
-- **Backend (port 7860):** SQLite movie catalog, metadata-based recommendation fallback, optional Gemini intent extraction and optional Sentence Transformer embeddings.
-- **API Gateway (port 5000):** local API-key check and forwards recommendation requests to the backend. Firebase ID token is forwarded as a header, but the prototype Gateway does not validate it server-side.
-- **Kaggle workspace:** remains a separate optional feature and may still ask for Kaggle credentials. It is not needed for local movie chat/recommendations.
-- **ngrok:** not needed when Flutter and the APIs run on the same PC/emulator.
+Screenshots below were captured during local testing and show the current prototype UI and services.
 
-## Windows PowerShell — 3 terminals
+### App experience
 
-Run each terminal from the project root `D:\github\CineMesh_Final_Project`.
+| Screen | Preview |
+|---|---|
+| Home / recommendation lounge | ![CineMesh home screen](screenshots/Home_Screen.webp) |
+| Email login | ![Email login](screenshots/email_login.webp) |
+| Email validation | ![Email validation](screenshots/Email_Precheck.webp) |
+| Movie recommendations | ![Movie recommendation cards](screenshots/Home_Screen.webp) |
+| Favorites | ![Saved favorite movies](screenshots/Favourite_movies.webp) |
+| History | ![Conversation history](screenshots/History_Tab.webp) |
+| Watch Later | ![Watch Later timeline](screenshots/Watch_Later.webp) |
+| Movie link/search result | ![Movie link result](screenshots/Movie_link_result.webp) |
+| Logout confirmation | ![Logout warning](screenshots/Logout_Warning.webp) |
 
-### Terminal 1 — Backend
+### Themes & appearance
+
+| Theme feature | Preview |
+|---|---|
+| Light mode | ![Light mode](screenshots/Light_Mode.webp) |
+| Dark mode | ![Dark mode](screenshots/Dark_Mode.webp) |
+| Theme selection panel | ![Theme selection](screenshots/Themes.webp) |
+| Accent color customization | ![Accent color change](screenshots/Color_Theme_Change.webp) |
+
+### Local services running
+
+| Component | Preview |
+|---|---|
+| Recommendation backend | ![Backend terminal](screenshots/Backend_Terminal.webp) |
+| API gateway | ![Gateway terminal](screenshots/Gateway_Terminal.webp) |
+| ngrok tunnel for device testing | ![ngrok terminal](screenshots/Ngrok_terminal.webp) |
+
+## Prototype features shown
+
+- Flutter movie recommendation chat/lounge UI
+- Recommendation requests routed through a local API gateway to a backend
+- Seeded 100-movie demo catalog
+- Firebase-based email authentication integration/screens
+- Movie recommendation cards and external movie links
+- Favorites / bookmarks
+- Conversation history and AI memory/log view
+- Watch Later list
+- Light/dark appearance and selectable accent themes
+- Local Windows testing and Android-device tunnel workflow
+
+Feature availability and persistence may depend on the current implementation and Firebase configuration. The screenshots are evidence of the displayed local prototype UI, not a claim of production deployment.
+
+## Architecture
+
+```text
+Flutter Frontend
+      |
+      v
+FastAPI Gateway (port 5000)
+      |
+      v
+FastAPI Recommendation Backend (port 7860)
+      |
+      v
+SQLite seeded demo movie catalog
+```
+
+Firebase provides the frontend authentication/integration layer. ngrok can expose the gateway during local Android-device testing; it is not a production hosting solution.
+
+## Run locally
+
+### 1. Backend
 
 ```powershell
 cd D:\github\CineMesh_Final_Project\backend
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
 python seed_demo_db.py
 python -m uvicorn app:app --host 127.0.0.1 --port 7860
 ```
 
-If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and retry. The seeder creates 100 demo records; if a database exists with fewer than 100 records, it replaces that demo DB with the 100-entry catalog. To intentionally rebuild later: `python seed_demo_db.py --reset`.
+### 2. Gateway
 
-Check backend: `http://127.0.0.1:7860/health` (should report `movie_count: 100`), `/api/movies`, and `/docs`.
-
-### Terminal 2 — API Gateway
+Open a second PowerShell terminal:
 
 ```powershell
 cd D:\github\CineMesh_Final_Project\gateway
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
 $env:VECTOR_CORE_URL="http://127.0.0.1:7860/api/recommendations"
 $env:CINEMESH_API_KEY="local-dev-key-change-me"
 python -m uvicorn main:app --host 127.0.0.1 --port 5000
 ```
 
-Check Gateway: `http://127.0.0.1:5000/health` and `/docs`.
+### 3. Flutter on Windows
 
-### Terminal 3 — Flutter
+Open a third terminal:
 
 ```powershell
 cd D:\github\CineMesh_Final_Project\frontend
 flutter pub get
-flutter analyze
-flutter run --dart-define=CINE_MESH_GATEWAY_URL=http://127.0.0.1:5000 --dart-define=CINE_MESH_API_KEY=local-dev-key-change-me
+flutter run -d windows --dart-define=CINE_MESH_GATEWAY_URL=http://127.0.0.1:5000 --dart-define=CINE_MESH_API_KEY=local-dev-key-change-me
 ```
 
-Use the above for **Windows desktop Flutter**. For an **Android emulator**, the host PC is reached through `10.0.2.2`:
+### 4. Flutter on Android
+
+For a physical Android device, expose the gateway port with ngrok:
 
 ```powershell
-flutter run --dart-define=CINE_MESH_GATEWAY_URL=http://10.0.2.2:5000 --dart-define=CINE_MESH_API_KEY=local-dev-key-change-me
+ngrok http 5000
 ```
 
-For a physical phone, use the PC's LAN IPv4 address and ensure both devices are on the same network. The Gateway currently binds to localhost; for phone testing change its host to `0.0.0.0` and allow port 5000 through Windows Firewall, or use a secure tunnel. Local desktop/emulator tests do not need ngrok.
-
-## API smoke test (optional extra PowerShell window)
+Then use the current HTTPS forwarding URL from ngrok:
 
 ```powershell
-$body = @{ history = @(); user_query = 'recommend immersive science fiction and alien worlds'; top_n = 5 } | ConvertTo-Json -Depth 6
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5000/api/gateway/recommendations' -Headers @{ 'X-CineMesh-API-Key'='local-dev-key-change-me' } -ContentType 'application/json' -Body $body
+cd D:\github\CineMesh_Final_Project\frontend
+flutter run -d android --dart-define=CINE_MESH_GATEWAY_URL=https://YOUR-CURRENT-NGROK-URL --dart-define=CINE_MESH_API_KEY=local-dev-key-change-me
 ```
 
-Expected response has `ai_response` and a `movies` list. Check `/health` on both services before testing Flutter.
+Replace the placeholder with your active tunnel URL. See [`frontend/docs/NGROK_ANDROID.md`](frontend/docs/NGROK_ANDROID.md) for details.
 
-## Firebase
+## Documentation
 
-Firebase initialization/config is preserved from the provided Flutter source. In Firebase Console, enable Email/Password under Authentication and check Firestore security rules for the `cinema_users/{uid}` documents. Firebase Auth/Firestore are cloud services, so they require internet; the backend and Gateway remain local. Never commit private Firebase service-account credentials or real API secrets.
+- [Frontend setup and run guide](frontend/README.md)
+- [Firebase setup (Windows / Flutter)](frontend/docs/FIREBASE_WINDOWS.md)
+- [ngrok Android testing guide](frontend/docs/NGROK_ANDROID.md)
+- [Flutter source structure](frontend/lib/README.md)
+- [Backend documentation](backend/README.md)
+- [Gateway documentation](gateway/README.md)
 
-## Limitations / test scope
+## Security & limitations
 
-- The catalog is 100 distinct title entries, with placeholder metadata designed to exercise UI/API behavior—not real-world accuracy.
-- Without `GEMINI_API_KEY` the backend uses a basic intent/keyword fallback. Sentence Transformers may download its model on first use; if unavailable, fallback ranking is used.
-- Gateway's demo API key is hard-coded/configurable for local testing and is not production security.
-- Firebase ID token forwarding is present but backend verification is not implemented.
-- Blockchain/wallet tier checks and Kaggle remote kernel workflow are separate experimental features, not required for local chat.
-- Before public GitHub push, review Firebase config, secrets, database size, and any user data. Demo SQLite DB is ignored by Git; the seeder regenerates it locally.
+- The API key shown in local run commands is a demo placeholder. A key embedded in a Flutter client is not a secure production secret.
+- Keep `.env` files, service-account JSON, private keys, ngrok authtokens, and other credentials out of Git.
+- The local SQLite catalog and local server setup are for demonstration/testing.
+- Firebase configuration must be generated for your own Firebase project.
+- This project is not a production deployment or a claim of large-scale AI inference.
+
+## Possible extensions
+
+- Replace the seeded demo catalog with a larger maintained movie dataset
+- Improve semantic recommendation and conversational context handling
+- Add richer movie metadata and poster integrations
+- Add recommendation evaluation and automated backend tests
+- Deploy backend and gateway with proper secrets management, authentication, rate limiting, and monitoring
+- Add CI checks and a reproducible setup workflow
+
+## License
+
+Add a license file if you intend to publish this repository under a specific open-source license.
